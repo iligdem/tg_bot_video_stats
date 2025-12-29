@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:15
+    container_name: db
+    environment:
+      POSTGRES_USER: bot_user
+      POSTGRES_PASSWORD: bot_pass
+      POSTGRES_DB: video_stats
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bot_user -d video_stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  bot:
+    build: .
+    container_name: bot-1
+    environment:
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+      - GIGA_AUTH_KEY=${GIGA_AUTH_KEY}
+      - DATABASE_URL=postgresql://bot_user:bot_pass@db:5432/video_stats
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  postgres_data: 
